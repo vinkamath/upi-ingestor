@@ -59,7 +59,8 @@ function fmtINR(value: number): string {
 }
 
 function fmtINRFull(value: number): string {
-  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+  const sign = value < 0 ? '-' : ''
+  return `${sign}₹${Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 }
 
 function fmtDate(dateStr: string): string {

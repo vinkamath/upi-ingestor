@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { publishTransactionRow } from '@/lib/publishers'
+import { describeTransaction, publishTransactionRow } from '@/lib/publishers'
 import { learnMerchantMapping } from '@/lib/merchant-mappings'
 import { answerTelegramCallback, editTelegramMessage, sendTelegramMessage } from '@/lib/telegram/client'
 import { parseCategoryCallback } from '@/lib/telegram/category-keyboard'
@@ -139,7 +139,7 @@ export async function POST(request: Request) {
   const { publish, update } = await publishTransactionRow(tx.user_id, tx, category)
   await supabase.from('transactions').update(update).eq('id', txId)
 
-  const summary = `INR ${Number(tx.amount)} at ${tx.merchant_raw} → ${category}`
+  const summary = `${describeTransaction(tx)} → ${category}`
   if (publish.success) {
     await reply(`Saved as ${category}`, `✅ ${summary}`)
   } else {

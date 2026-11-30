@@ -23,7 +23,7 @@ export async function GET() {
 
   const { data: txs, error } = await supabase
     .from('transactions')
-    .select('occurred_at, email_received_at, amount, category, status')
+    .select('occurred_at, email_received_at, amount, direction, category, status')
     .not('category', 'is', null)
     .neq('status', 'failed')
     .order('occurred_at', { ascending: true })
@@ -37,7 +37,9 @@ export async function GET() {
     const cat = tx.category as string
     if (!monthMap.has(key)) monthMap.set(key, {})
     const cats = monthMap.get(key)!
-    cats[cat] = (cats[cat] ?? 0) + (tx.amount as number)
+    // Credits (refunds, money received) net against spend in their category.
+    const signed = tx.direction === 'credit' ? -(tx.amount as number) : (tx.amount as number)
+    cats[cat] = (cats[cat] ?? 0) + signed
   }
 
   const months = Array.from(monthMap.entries())

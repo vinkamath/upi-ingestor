@@ -1,5 +1,5 @@
 import { monarchPublisher } from './monarch/publisher'
-import type { ParsedTransaction } from '@/lib/types/domain'
+import type { ParsedTransaction, TransactionDirection } from '@/lib/types/domain'
 
 export const publishers = {
   monarch: monarchPublisher,
@@ -8,6 +8,8 @@ export const publishers = {
 /** The `transactions` columns needed to publish a stored row. */
 export type TransactionRow = {
   amount: number | string
+  /** Null/absent on rows read before the direction column existed; those are debits. */
+  direction?: TransactionDirection | null
   merchant_raw: string
   merchant_normalized: string
   occurred_at: string
@@ -20,6 +22,7 @@ export type TransactionRow = {
 export function rowToParsed(row: TransactionRow): ParsedTransaction {
   return {
     amount: Number(row.amount),
+    direction: row.direction === 'credit' ? 'credit' : 'debit',
     merchantRaw: row.merchant_raw,
     merchantNormalized: row.merchant_normalized,
     occurredAt: row.occurred_at,
@@ -29,6 +32,13 @@ export function rowToParsed(row: TransactionRow): ParsedTransaction {
     currency: 'INR',
     rawPayload: row.raw_payload ?? {},
   }
+}
+
+/** One-line summary for Telegram, e.g. "INR 140 at RANG LAL PAL" or "INR 40000 received from MURTAZA J A ALI". */
+export function describeTransaction(row: Pick<TransactionRow, 'amount' | 'direction' | 'merchant_raw'>): string {
+  return row.direction === 'credit'
+    ? `INR ${Number(row.amount)} received from ${row.merchant_raw}`
+    : `INR ${Number(row.amount)} at ${row.merchant_raw}`
 }
 
 /** Publishes a stored row to Monarch and returns the result plus the columns to write back. */

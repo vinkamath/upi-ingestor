@@ -7,6 +7,7 @@ export const monarchPublisher: Publisher = {
     try {
       const id = await createMonarchTransaction(userId, {
         amount: tx.amount,
+        direction: tx.direction,
         merchantName: tx.merchantRaw,
         category: tx.category,
         date: tx.emailReceivedAt,

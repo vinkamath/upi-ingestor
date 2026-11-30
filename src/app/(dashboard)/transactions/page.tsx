@@ -24,6 +24,7 @@ type Tx = {
   occurred_at: string
   email_received_at?: string | null
   amount: number
+  direction?: 'debit' | 'credit'
   merchant_raw: string
   category: string | null
   status: 'pending' | 'needs_review' | 'published' | 'failed'
@@ -648,7 +649,7 @@ export default function TransactionsPage() {
                   {tx.merchant_raw}
                 </TableCell>
                 <TableCell className="text-[13px] whitespace-nowrap">
-                  <span className="font-medium text-foreground">₹{tx.amount.toFixed(0)}</span>
+                  <span className="font-medium text-foreground">{tx.direction === 'credit' ? '+' : ''}₹{tx.amount.toFixed(0)}</span>
                   <div className="text-[11px] text-muted-foreground">
                     ${usdPerInr ? Math.abs(tx.amount * usdPerInr).toFixed(2) : '—'}
                   </div>
@@ -749,7 +750,7 @@ export default function TransactionsPage() {
                 </p>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-[13px] font-semibold text-foreground">₹{tx.amount.toFixed(0)}</p>
+                <p className="text-[13px] font-semibold text-foreground">{tx.direction === 'credit' ? '+' : ''}₹{tx.amount.toFixed(0)}</p>
                 <p className="text-[11px] text-muted-foreground">
                   ${usdPerInr ? Math.abs(tx.amount * usdPerInr).toFixed(2) : '—'}
                 </p>

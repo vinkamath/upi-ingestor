@@ -23,7 +23,7 @@ export async function GET(request: Request) {
 
   const { data: txs, error } = await supabase
     .from('transactions')
-    .select('id, occurred_at, email_received_at, amount, merchant_raw, status, bank_ref_id')
+    .select('id, occurred_at, email_received_at, amount, direction, merchant_raw, status, bank_ref_id')
     .eq('category', category)
     .neq('status', 'failed')
     .order('occurred_at', { ascending: false })
@@ -31,9 +31,10 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
   // Filter to the requested month using the same logic as the aggregator
-  const filtered = (txs ?? []).filter(
-    (tx) => monthKey(tx.email_received_at ?? tx.occurred_at) === month
-  )
+  const filtered = (txs ?? [])
+    .filter((tx) => monthKey(tx.email_received_at ?? tx.occurred_at) === month)
+    // Negative for credits, matching how the category total nets them.
+    .map((tx) => ({ ...tx, amount: tx.direction === 'credit' ? -Number(tx.amount) : Number(tx.amount) }))
 
   return NextResponse.json({ transactions: filtered })
 }
