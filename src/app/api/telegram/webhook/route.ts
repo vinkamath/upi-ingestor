@@ -133,6 +133,7 @@ export async function POST(request: Request) {
     supabase,
     userId: tx.user_id,
     merchantRaw: tx.merchant_raw,
+    direction: tx.direction,
     category,
   })
 

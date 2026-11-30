@@ -13,7 +13,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const { data: tx, error: txReadError } = await supabase
     .from('transactions')
-    .select('merchant_raw')
+    .select('merchant_raw, direction')
     .eq('id', id)
     .eq('user_id', user.id)
     .maybeSingle()
@@ -31,6 +31,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     supabase,
     userId: user.id,
     merchantRaw: tx.merchant_raw,
+    direction: tx.direction,
     category,
   })
 

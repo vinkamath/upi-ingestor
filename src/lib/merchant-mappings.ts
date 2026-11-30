@@ -1,16 +1,20 @@
 import { normalizeMerchant } from '@/lib/categorizer/normalize'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { TransactionDirection } from '@/lib/types/domain'
 
 export async function learnMerchantMapping(args: {
   supabase: SupabaseClient
   userId: string
   merchantRaw: string
   category: string
+  /** Credits never teach a mapping: money from a person repays whatever that tab was, so it changes each time. */
+  direction?: TransactionDirection | null
   keep?: number
 }) {
   const keep = typeof args.keep === 'number' && args.keep >= 0 ? args.keep : 5000
   const merchantKey = normalizeMerchant(args.merchantRaw)
   if (!merchantKey) return { ok: false as const, reason: 'empty_merchant_key' as const }
+  if (args.direction === 'credit') return { ok: true as const, merchantKey, skipped: true as const }
 
   const { data: prefs } = await args.supabase
     .from('user_preferences')
