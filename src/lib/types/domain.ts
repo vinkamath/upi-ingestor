@@ -1,7 +1,12 @@
 export type TransactionStatus = 'pending' | 'needs_review' | 'published' | 'failed'
 
+/** Money out of the account (a payment) or into it (a refund, or someone paying you). */
+export type TransactionDirection = 'debit' | 'credit'
+
 export type ParsedTransaction = {
   amount: number
+  direction: TransactionDirection
+  /** The payee for a debit, or the sender for a credit. */
   merchantRaw: string
   merchantNormalized: string
   occurredAt: string

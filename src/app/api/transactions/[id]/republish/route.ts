@@ -22,6 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     supabase,
     userId: user.id,
     merchantRaw: tx.merchant_raw,
+    direction: tx.direction,
     category,
   })
 

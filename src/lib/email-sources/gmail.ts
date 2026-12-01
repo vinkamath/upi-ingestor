@@ -1,6 +1,8 @@
 import { google, gmail_v1 } from 'googleapis'
 import type { ParsedTransaction } from '@/lib/types/domain'
 import { parseUpiEmail } from '@/lib/parsers'
+import { isVerificationCredit } from '@/lib/parsers/hdfc'
+import { buildGmailFetchQuery } from './gmail-query'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { decrypt, type EncryptedPayload } from '@/lib/crypto/encryption'
 import {
@@ -64,6 +66,8 @@ export type GmailFetchResult = {
     parsedTransactions: number
     skippedNoBody: number
     skippedParseFailure: number
+    /** Rs.2-style account-verification credits, deliberately not imported. */
+    skippedVerificationCredit: number
     sampleSubjects: string[]
     parseErrors: Array<{
       messageId: string
@@ -137,6 +141,7 @@ function emptyDebug(query: string): GmailFetchResult['debug'] {
     parsedTransactions: 0,
     skippedNoBody: 0,
     skippedParseFailure: 0,
+    skippedVerificationCredit: 0,
     sampleSubjects: [],
     parseErrors: [],
   }
@@ -183,7 +188,7 @@ export async function fetchGmailTransactions(userId: string): Promise<GmailFetch
       : latestEpoch
         ? latestEpoch - RESUME_OVERLAP_SECONDS
         : getIstMidnightCutoffEpochSeconds(getDefaultFetchDaysBack())
-    const query = `label:${labelName} after:${afterEpoch}`
+    const query = buildGmailFetchQuery(labelName, afterEpoch)
 
     // Prefer IMAP with an app password: it doesn't expire. OAuth tokens from an unpublished
     // ("Testing") Google app expire after 7 days, so that path is only a fallback.
@@ -205,6 +210,7 @@ export async function fetchGmailTransactions(userId: string): Promise<GmailFetch
     const sampleSubjects: string[] = []
     let skippedNoBody = 0
     let skippedParseFailure = 0
+    let skippedVerificationCredit = 0
     const parseErrors: GmailFetchResult['debug']['parseErrors'] = []
 
     for (const message of messages) {
@@ -215,7 +221,9 @@ export async function fetchGmailTransactions(userId: string): Promise<GmailFetch
         continue
       }
       const tx = parseUpiEmail(message.id, message.from, message.body)
-      if (tx) {
+      if (tx && isVerificationCredit(tx)) {
+        skippedVerificationCredit += 1
+      } else if (tx) {
         const emailReceivedAt = (message.receivedAt ?? new Date()).toISOString()
         parsed.push({
           ...tx,
@@ -241,6 +249,7 @@ export async function fetchGmailTransactions(userId: string): Promise<GmailFetch
         parsedTransactions: parsed.length,
         skippedNoBody,
         skippedParseFailure,
+        skippedVerificationCredit,
         sampleSubjects,
         parseErrors,
       },

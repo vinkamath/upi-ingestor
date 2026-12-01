@@ -4,7 +4,7 @@ import { fetchGmailTransactions } from '@/lib/email-sources/gmail'
 import { sendTelegramMessage } from '@/lib/telegram/client'
 import { buildCategoryKeyboard } from '@/lib/telegram/category-keyboard'
 import { DEFAULT_PINNED_CATEGORY_NAMES } from '@/lib/monarch-categories'
-import { publishTransactionRow, rowToParsed, type TransactionRow } from '@/lib/publishers'
+import { describeTransaction, publishTransactionRow, rowToParsed, type TransactionRow } from '@/lib/publishers'
 import type { TransactionStatus } from '@/lib/types/domain'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -42,7 +42,7 @@ async function promptForCategory(
 
   const sent = await sendTelegramMessage(
     chatId,
-    `Uncategorized: INR ${Number(row.amount)} at ${row.merchant_raw}.\nTap a quick category, or pick another in the dashboard.`,
+    `Uncategorized: ${describeTransaction(row)}.\nTap a quick category, or pick another in the dashboard.`,
     { inline_keyboard: inlineKeyboard }
   )
 
@@ -68,7 +68,7 @@ export async function retryFailedPublishes(userId: string) {
   const { data: rows, error } = await supabase
     .from('transactions')
     .select(
-      'id,amount,merchant_raw,merchant_normalized,occurred_at,email_received_at,bank_ref_id,source_message_id,raw_payload,category'
+      'id,amount,direction,merchant_raw,merchant_normalized,occurred_at,email_received_at,bank_ref_id,source_message_id,raw_payload,category'
     )
     .eq('user_id', userId)
     .eq('status', 'failed')
@@ -124,6 +124,7 @@ export async function processUserTransactions(userId: string, { sendAlerts = tru
     republished: 0,
     skippedNoBody: fetched.debug.skippedNoBody,
     skippedParseFailure: fetched.debug.skippedParseFailure,
+    skippedVerificationCredit: fetched.debug.skippedVerificationCredit,
     parseErrors: fetched.debug.parseErrors,
     query: fetched.debug.query,
     sampleSubjects: fetched.debug.sampleSubjects,
@@ -184,6 +185,7 @@ export async function processUserTransactions(userId: string, { sendAlerts = tru
         source_message_id: tx.sourceMessageId,
         bank_ref_id: tx.bankRefId,
         amount: tx.amount,
+        direction: tx.direction,
         merchant_raw: tx.merchantRaw,
         merchant_normalized: tx.merchantNormalized,
         occurred_at: tx.occurredAt,
@@ -209,7 +211,7 @@ export async function processUserTransactions(userId: string, { sendAlerts = tru
   const { data: openRows, error: openError } = await supabase
     .from('transactions')
     .select(
-      'id,status,amount,merchant_raw,merchant_normalized,occurred_at,email_received_at,bank_ref_id,source_message_id,raw_payload'
+      'id,status,amount,direction,merchant_raw,merchant_normalized,occurred_at,email_received_at,bank_ref_id,source_message_id,raw_payload'
     )
     .eq('user_id', userId)
     .in('status', ['pending', 'needs_review'])

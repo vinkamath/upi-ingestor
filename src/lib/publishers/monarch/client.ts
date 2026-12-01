@@ -1,5 +1,6 @@
 import { decrypt } from '@/lib/crypto/encryption'
 import { createAdminClient } from '@/lib/supabase/admin'
+import type { TransactionDirection } from '@/lib/types/domain'
 
 type MonarchAuth = {
   token?: string
@@ -131,6 +132,8 @@ export async function getMonarchAuth(userId: string): Promise<{
 
 export async function createMonarchTransaction(userId: string, payload: {
   amount: number
+  /** Debits post to Monarch as negative amounts, credits as positive. */
+  direction: TransactionDirection
   merchantName: string
   category: string
   date: string
@@ -229,7 +232,8 @@ export async function createMonarchTransaction(userId: string, payload: {
     }
 
     const amountInUsd = toUsdAmountFromInr(payload.amount, usdPerInrRate)
-    const signedAmount = amountInUsd > 0 ? -amountInUsd : amountInUsd
+    const magnitude = Math.abs(amountInUsd)
+    const signedAmount = payload.direction === 'credit' ? magnitude : -magnitude
     const { response, json } = await executeGraphql(
       `mutation Common_CreateTransactionMutation($input: CreateTransactionMutationInput!) {
         createTransaction(input: $input) {

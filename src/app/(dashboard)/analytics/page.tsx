@@ -59,7 +59,8 @@ function fmtINR(value: number): string {
 }
 
 function fmtINRFull(value: number): string {
-  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+  const sign = value < 0 ? '-' : ''
+  return `${sign}₹${Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
 }
 
 function fmtDate(dateStr: string): string {
@@ -128,11 +129,12 @@ export default function AnalyticsPage() {
     return () => window.clearTimeout(id)
   }, [])
 
-  // Reset drilldown when month changes
-  useEffect(() => {
+  // Reset drilldown when the month changes (in the handler, not an effect, to avoid a cascading render)
+  function selectMonth(month: string) {
+    setSelectedMonth(month)
     setSelectedCategory(null)
     setDrilldownTxs([])
-  }, [selectedMonth])
+  }
 
   async function handleCategoryClick(category: string) {
     if (selectedCategory === category) {
@@ -239,7 +241,7 @@ export default function AnalyticsPage() {
                     backgroundPosition: 'right 8px center',
                   }}
                   value={selectedMonth}
-                  onChange={(e) => setSelectedMonth(e.target.value)}
+                  onChange={(e) => selectMonth(e.target.value)}
                 >
                   {[...months].reverse().map((m) => (
                     <option key={m.month} value={m.month}>
